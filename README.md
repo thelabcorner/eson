@@ -1,6 +1,11 @@
 <div align="center">
 
-# ESON: Strict JSON for Adobe ExtendScript (ES3)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme-hero/hero-still.svg">
+  <img src="assets/readme-hero/hero.svg" alt="ESON. Strict JSON for ExtendScript. A serialized stream unfolds into a nested, connected object tree." width="100%">
+</picture>
+
+Strict JSON for Adobe ExtendScript (ES3)
 
 ## ExtendScript Object Notation = E.S.O.N.
 
