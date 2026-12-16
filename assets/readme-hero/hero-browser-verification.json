@@ -1,7 +1,7 @@
 {
   "repo": "eson",
-  "svgSha256": "5d1b83db1dd92406b9f4e77870f3fd62e6e4b91110c5ee7a54d1a9ec43a5cf00",
-  "stillSha256": "3d65c156dc09b4405b1bf52cc6de5f3d8239d6b8b42cbf7f164174e000114d42",
+  "svgSha256": "64412d869ceef9b50255e3ba17c1fed7f5bdf0bb4d82382c60f2a95de2ab0c5b",
+  "stillSha256": "8fc7487270d99bae8c79f7a468e33495e5ceb4f37773615dd5dadce165723e43",
   "browser": "Chromium 159.0.8154.59",
   "viewport": [
     600,
@@ -18,14 +18,20 @@
       },
       {
         "x": 49,
-        "w": 246.2398681640625,
+        "w": 245.68017578125,
         "y": 231,
         "h": 22
       }
     ],
     "sampledFrames": 4,
     "distinctFrames": 4,
-    "pixelIdenticalLoopSeam": true,
+    "pixelIdenticalLoopSeam": false,
+    "nativeStateSeam": true,
+    "loopSeamRasterDelta": {
+      "identical": false,
+      "changedPixels": 4,
+      "maxChannelDelta": 1
+    },
     "reducedMotion": true,
     "standaloneImagePlayback": true,
     "reducedMotionPictureSource": true,

@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme-hero/hero-still.svg">
-  <img src="assets/readme-hero/hero.svg" alt="ESON. Strict JSON for ExtendScript. A serialized stream unfolds into a nested, connected object tree." width="100%">
+  <img src="assets/readme-hero/hero.svg" alt="ESON. Strict JSON for ExtendScript. A nested object is serialized as actual JSON and parsed into the same vector-object model. The right-hand artboard reconstructs the source group without changing its geometry." width="100%">
 </picture>
 
 Strict JSON for Adobe ExtendScript (ES3)

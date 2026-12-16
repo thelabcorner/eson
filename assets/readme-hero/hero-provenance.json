@@ -2,7 +2,7 @@
   "repo": "eson",
   "title": "ESON",
   "subtitle": "Strict JSON for ExtendScript.",
-  "description": "A serialized stream unfolds into a nested, connected object tree.",
+  "description": "A nested object is serialized as actual JSON and parsed into the same vector-object model. The right-hand artboard reconstructs the source group without changing its geometry.",
   "versions": {
     "sieve": "15ce4ab6d9b5021e63f156a1c1683f36158a179f",
     "phasor": "00c45d604b15c9178000f2b9d264e4b5a2deba2d"
@@ -13,79 +13,218 @@
     1200,
     400
   ],
-  "duration": 8000,
+  "duration": 10000,
   "fps": 16,
-  "svgSha256": "5d1b83db1dd92406b9f4e77870f3fd62e6e4b91110c5ee7a54d1a9ec43a5cf00",
-  "stillSha256": "3d65c156dc09b4405b1bf52cc6de5f3d8239d6b8b42cbf7f164174e000114d42",
+  "svgSha256": "64412d869ceef9b50255e3ba17c1fed7f5bdf0bb4d82382c60f2a95de2ab0c5b",
+  "stillSha256": "8fc7487270d99bae8c79f7a468e33495e5ceb4f37773615dd5dadce165723e43",
   "sieveReport": {
-    "strategy": "hybrid",
+    "strategy": "cohorts",
     "objective": "playback",
-    "width": 216,
-    "height": 156,
-    "columns": 216,
-    "rows": 156,
-    "cells": 33696,
-    "intervals": 128,
-    "sampleCount": 4346784,
-    "durationMs": 8000,
+    "width": 320,
+    "height": 224,
+    "columns": 320,
+    "rows": 224,
+    "cells": 71680,
+    "intervals": 160,
+    "sampleCount": 11540480,
+    "durationMs": 10000,
     "fps": 16,
-    "bytes": 1619237,
-    "staticCells": 23970,
-    "dynamicCells": 9726,
-    "changedCells": 48650,
+    "bytes": 143203,
+    "staticCells": 69269,
+    "dynamicCells": 2411,
+    "changedCells": 4822,
     "loopSeamCells": 0,
-    "cohorts": 6332,
-    "tracks": 284,
-    "paths": 285,
-    "geometryCopies": 58199,
-    "selectionScore": 2782501,
+    "cohorts": 56,
+    "tracks": 56,
+    "paths": 57,
+    "geometryCopies": 2411,
+    "selectionScore": 372579,
     "candidateBytes": {
-      "cohorts": 2098831,
-      "intervals": 1203480,
-      "dyadic": 1832937,
-      "hybrid": 1619237
+      "frames": 1986321,
+      "cohorts": 143203,
+      "intervals": 143259,
+      "dyadic": 474309,
+      "hybrid": 199501
     },
     "candidateMetrics": {
+      "frames": {
+        "bytes": 1986321,
+        "tracks": 1,
+        "paths": 2,
+        "geometryCopies": 69460,
+        "score": 7949380,
+        "peakVisibleTracks": 1
+      },
       "cohorts": {
-        "bytes": 2098831,
-        "tracks": 6332,
-        "paths": 6333,
-        "geometryCopies": 9726,
-        "score": 28034703
+        "bytes": 143203,
+        "tracks": 56,
+        "paths": 57,
+        "geometryCopies": 2411,
+        "score": 372579
       },
       "intervals": {
-        "bytes": 1203480,
-        "tracks": 2192,
-        "paths": 2193,
-        "geometryCopies": 26689,
-        "score": 10181912,
-        "peakVisibleTracks": 530
+        "bytes": 143259,
+        "tracks": 56,
+        "paths": 57,
+        "geometryCopies": 2411,
+        "score": 372635,
+        "peakVisibleTracks": 56
       },
       "dyadic": {
-        "bytes": 1832937,
-        "tracks": 254,
-        "paths": 255,
-        "geometryCopies": 66392,
-        "score": 2873321,
-        "peakVisibleTracks": 7
+        "bytes": 474309,
+        "tracks": 59,
+        "paths": 60,
+        "geometryCopies": 14357,
+        "score": 715973,
+        "peakVisibleTracks": 5
       },
       "hybrid": {
-        "bytes": 1619237,
-        "tracks": 284,
-        "paths": 285,
-        "geometryCopies": 58199,
-        "score": 2782501,
-        "peakVisibleTracks": 18
+        "bytes": 199501,
+        "tracks": 76,
+        "paths": 77,
+        "geometryCopies": 4288,
+        "score": 510797,
+        "peakVisibleTracks": 33
       }
     },
-    "skippedCandidates": [
-      "frames"
-    ],
-    "skipReasons": {
-      "frames": "byte lower bound"
-    },
+    "skippedCandidates": [],
+    "skipReasons": {},
     "frameError": "zero at sampled grid states",
     "continuousError": "not certified"
   },
-  "phasorReport": null
+  "phasorReport": {
+    "status": "exact",
+    "guarantee": "structural-under-preconditions-not-browser-certified",
+    "effects": [
+      {
+        "target": "story-motion-1",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-1",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-1",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-2",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-2",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-2",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-3",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-3",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-3",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-4",
+        "property": "width",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "story-motion-5",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      }
+    ],
+    "bytes": 3260
+  },
+  "design": {
+    "revision": 4,
+    "language": "NCM Illustrator-inspired semantic workflow",
+    "conceptualNotProtocolTrace": true,
+    "semanticDescription": "A nested object is serialized as actual JSON and parsed into the same vector-object model. The right-hand artboard reconstructs the source group without changing its geometry.",
+    "artboard": [
+      320,
+      224
+    ],
+    "visibleText": "title and subtitle only",
+    "timeline": {
+      "in": [
+        0.22,
+        0.36
+      ],
+      "out": [
+        0.52,
+        0.65
+      ],
+      "event": [
+        0.08,
+        0.3
+      ],
+      "result": [
+        0.52,
+        0.82
+      ],
+      "traces": [
+        {
+          "points": [
+            [
+              152,
+              112
+            ],
+            [
+              168,
+              112
+            ]
+          ],
+          "start": 0.33,
+          "end": 0.51
+        }
+      ]
+    },
+    "proof": {
+      "json": "{\"type\":\"group\",\"children\":[{\"type\":\"circle\",\"x\":0,\"y\":0,\"r\":23},{\"type\":\"diamond\",\"x\":0,\"y\":-29,\"r\":14},{\"type\":\"diamond\",\"x\":0,\"y\":29,\"r\":14}]}",
+      "roundTrip": true
+    },
+    "stillPhase": 0.55625,
+    "cellPitch": 1
+  }
 }
