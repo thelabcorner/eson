@@ -1,9 +1,6 @@
-// Runtime-only ESON entry: parse + stringify + the verdict memo + the
-// pre-scan. Everything else (rewrite, trusted codecs, stringifyFast, caps
-// detection, the native-source machinery, the native gate, the benchmark
-// block) is pruned by the bundler's tree-shaking. Used for the COM tool's
-// install wrapper: a ~15.7KB vendor instead of 59.3KB cuts the
-// per-invocation compile.
+// Runtime-only ESON entry: strict fresh data construction and serialization.
+// Full-facade codecs, capability probes, native gate and inert serializer
+// are excluded from the runtime artifacts.
 import { parseJson } from './parse';
 import { stringifyJson } from './stringify';
 import { Json2Api } from './types';

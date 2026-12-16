@@ -114,7 +114,7 @@ Also from the same team: **[ArcFit.dev](https://arcfit.dev)**, deterministic arc
 
 ## ESON 1.4.0 release candidate
 
-> This branch prepares 1.4.0-rc.1. The latest published stable release is [1.3.0](https://github.com/thelabcorner/eson/releases/tag/v1.3.0). The candidate is not a published stable release.
+> This branch prepares 1.4.0-rc.1. The latest published stable release is [1.3.0](https://github.com/thelabcorner/eson/releases/tag/v1.3.0). The prerelease is intended for evaluation of the certified JSX-only artifacts; stable 1.4.0 remains gated on optional native/accelerator validation.
 
 ESON is a strict JSON parser and serializer for Adobe ExtendScript ES3. The default parser constructs data without evaluating input, rejects malformed grammar, and returns a fresh object graph on every call. The optional native prefilter cannot bypass the constructing parser.
 
@@ -182,7 +182,21 @@ On Illustrator 31.0.1, nine alternating-order paired batches of three rotating s
 | Multilingual | 1.78× | 1.08× |
 | Pretty printed | 1.08× | 1.06× |
 
-These are separate controlled experiments, not a direct cumulative speedup or a comparison against the old eval-gated release. The candidate's runtime vendor measured 17,931 bytes and its full vendor 40,832 bytes. Peak memory, combined in-engine performance and further size reduction remain open.
+These are separate controlled experiments, not a direct cumulative speedup or a comparison against the old eval-gated release. The runtime vendor now measures 15,400 bytes (down from 17,931 bytes, a 14.1% reduction); the full vendor remains 40,832 bytes. Runtime-only builds exclude the inert serializer. Peak memory and further size reduction remain open.
+
+Direct cumulative benchmark against the hardened scalar parser (Illustrator 31.0.1; 50 records, nine paired batches):
+
+| Workload | Baseline | Final | Paired median speedup |
+|---|---:|---:|---:|
+| numeric | 18.83 ms | 14.23 ms | 1.323x |
+| mixed | 17.80 ms | 13.96 ms | 1.290x |
+| long | 88.39 ms | 15.03 ms | 6.127x |
+| escaped | 48.51 ms | 42.19 ms | 1.035x |
+| unicode | 32.22 ms | 15.13 ms | 2.147x |
+| pretty | 25.89 ms | 24.27 ms | 1.107x |
+
+The final full artifact passed 739 in-engine comparisons in this run. Raw results for all three experiments are in [docs/benchmarks](docs/benchmarks/). These benchmarks do not compare against the historical v1.3.0 eval-and-cache implementation.
+
 
 ## Validation
 
@@ -204,7 +218,7 @@ The build requires the adjacent `extendscript-toolchain` checkout or an explicit
 
 ## Compatibility and limitations
 
-ES3 syntax is checked by ESTC. Illustrator 31.0.1 is the verified live target for the isolated experiments. Other Adobe hosts require independent validation. The native DLL was built but its final live binding and accelerator packaging were not certified. Hosts without exact NUL-key representation reject those keys. Trusted source APIs are not appropriate for untrusted input. Legacy memo-hit and eval-gated timing claims do not apply to the candidate.
+ES3 syntax is checked by ESTC. Illustrator 31.0.1 is the verified live target for the isolated experiments. Other Adobe hosts require independent validation. All four primary distributions passed final live artifact checks; the native DLL was built during the audit but final live binding and accelerator packaging were not certified and are excluded from this prerelease. Hosts without exact NUL-key representation reject those keys. Trusted source APIs are not appropriate for untrusted input. Legacy memo-hit and eval-gated timing claims do not apply to the candidate.
 
 ## Credits
 

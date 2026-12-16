@@ -48,3 +48,18 @@ Native DLL rebuilt as a uniquely named x64 test artifact; target-host native bin
 Passed npm run verify (TypeScript, four ESTC artifacts, 630 core + 44 native-gate + 115840 hardening assertions, vendor verification, polyfill parity). JSONTestSuite: 95/95 accepted, 188/188 rejected, 35 implementation-dependent inputs without crashes. Node 22 fuzzer: 100000 cases with zero discrepancies. Fixed corpus replay on Node 22/24/26: 100000 inputs each, 62579 accepted each, zero ESON mismatches. Native JSON.parse itself disagreed on 0/3/5 cases respectively. Independent Node 22 validation of all 187737 emitted JSON documents: zero discrepancies. Runtime-vendor final size 17931 bytes, full vendor 40832 bytes. ESTC reports no compatibility shims; nonfatal legacy warnings remain.
 
 Cumulative benchmark and final repeated live hardening were not dispatched: OXP heavy-process admission queue exhausted nine permits. Each accepted change was individually live-tested; do not represent a product of separate speedups as a direct cumulative benchmark. Native DLL ABI loading and accelerator packaging remain outstanding.
+
+## Release candidate follow-up
+
+Fresh GitHub clone passed npm ci and npm run verify. The runtime-only prelude omits the unreachable inert serializer and its descriptor probe. Runtime vendor 17931 -> 15400 bytes (14.1% smaller); standalone runtime 17825 -> 15294; full artifacts unchanged. 5014 runtime/full/vendor parity comparisons passed. Final in-engine hardening: 18/18. Four primary artifact checks: all passed, with prior ESON/JSON global references restored after each probe. Final direct benchmark: 739 comparisons passed.
+
+| Workload | Hardened scalar baseline | Final candidate | Paired median speedup |
+|---|---:|---:|---:|
+| numeric | 18.83 ms | 14.23 ms | 1.323x |
+| mixed | 17.80 ms | 13.96 ms | 1.290x |
+| long | 88.39 ms | 15.03 ms | 6.127x |
+| escaped | 48.51 ms | 42.19 ms | 1.035x |
+| unicode | 32.22 ms | 15.13 ms | 2.147x |
+| pretty | 25.89 ms | 24.27 ms | 1.107x |
+
+Raw measurements: docs/benchmarks/live-final-benchmark.json (earlier two isolated trials are also preserved). Results compare to the hardened scalar baseline, not the old v1.3.0 eval-gated release. Native DLL/ESPACK validation and peak-memory certification remain outstanding. The GitHub prerelease ships only the four primary JSX/vendor builds and the Node ESM core/reference, not the optional native lane binaries.

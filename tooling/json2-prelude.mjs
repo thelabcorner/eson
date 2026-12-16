@@ -3,7 +3,7 @@
 // the probes' differential lanes.
 //
 // The raw json2 lives at vendor/json2.raw.js (build-only input; the production
-// vendors hold the ESON build). ESON's parse is eval-only (the facade never
+// vendors hold the ESON build). ESON's parser is independent of JSON2 (the facade never
 // calls json2.parse), so the ~2.3KB parse block is sliced out of the bundled
 // copy; the full raw stays available as dist/json2-reference.jsx.
 import { existsSync, readFileSync } from 'node:fs';
@@ -26,12 +26,12 @@ export function loadJson2Raw(root) {
 // `var ESON_JSON2 = (function (JSON) { ... })({})` IIFE. This is the ESTC
 // `prelude` fragment for the standalone, vendor, runtime and runtime-vendor
 // builds.
-export function buildJson2Prelude(root) {
+export function buildJson2Prelude(root, includeInert = true) {
   var json2Src = loadJson2Raw(root).replace(/\r\n/g, '\n');
   var codeStart = json2Src.indexOf('if (typeof JSON');
   if (codeStart > 0) json2Src = json2Src.slice(codeStart);
   json2Src = json2Src.replace(/"use strict";?/g, '');
-  // TREE-SHAKE the bundled json2: ESON's parse is eval-only (the facade never
+  // TREE-SHAKE the bundled json2: ESON's parser is independent of JSON2 (the facade never
   // calls json2.parse), so the ~2.3KB parse block is redundant in every
   // bundle. The toJSON-polyfill block stays (guarded, engine-dependent).
   // The full raw stays available as dist/json2-reference.jsx for the probes'
@@ -74,6 +74,24 @@ export function buildJson2Prelude(root) {
     throw new Error('eson-build: json2 toJSON-polyfill slice anchors not found');
   }
   json2Src = json2Src.substring(0, polyStart) + json2Src.substring(polyEnd);
+  // The runtime-only facade never exposes stringifyFast. Remove the private
+  // inert traversal and its entrypoint before ESTC sees the injected prelude.
+  // Strict stringify shares all of its original callback and cycle semantics.
+  if (!includeInert) {
+    function removeBetween(first, last) {
+      var a = json2Src.indexOf(first);
+      var b = json2Src.indexOf(last, a + first.length);
+      if (a < 0 || b < 0 || a >= b) throw new Error("eson-build: inert slice anchors missing");
+      json2Src = json2Src.substring(0, a) + json2Src.substring(b);
+    }
+    removeBetween("    var descriptor = null;", "    function quote(");
+    removeBetween("    // Certified-inert serializer.", "// If the JSON object does not yet have a stringify method");
+    var fastBranch = "            if (fast) return strInert(value);\n";
+    if (json2Src.indexOf(fastBranch) < 0) throw new Error("eson-build: inert branch missing");
+    json2Src = json2Src.replace(fastBranch, "");
+    removeBetween("        JSON.stringifyInert = function (value) {", "    }\n\n\n");
+    if (json2Src.indexOf("strInert") >= 0 || json2Src.indexOf("stringifyInert") >= 0) throw new Error("eson-build: inert code survived runtime slice");
+  }
   // The raw json2 source (vendor/json2.raw.js) is maintained directly with the
   // ExtendScript fixes: the empty-container ternaries are explicitly
   // parenthesized (chained ternaries compile left-associatively in this

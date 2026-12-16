@@ -19,7 +19,7 @@
     "benchmark": "node tests/benchmark.mjs",
     "estc:check": "node ../extendscript-toolchain/bin/estc.mjs check dist/ESON.jsx dist/vendor-eson.js dist/ESON-runtime.jsx dist/vendor-eson-runtime.js dist/ESON.facade.jsx dist/ESON.accel.jsx dist/ESON.accel.min.jsx --no-target",
     "estc:live": "node ../extendscript-toolchain/bin/estc.mjs check dist/ESON.jsx dist/vendor-eson.js dist/ESON-runtime.jsx dist/vendor-eson-runtime.js dist/ESON.facade.jsx dist/ESON.accel.jsx dist/ESON.accel.min.jsx --no-target --live --launch",
-    "verify": "npm run typecheck && npm run build && npm test && npm run test:vendor && npm run test:poly",
+    "verify": "npm run typecheck && npm run build && npm test && npm run test:vendor && npm run test:poly && npm run test:runtime",
     "live-verify": "node tests/eson-live-verify.mjs",
     "live-artifacts": "node tests/eson-artifacts-live.mjs",
     "accel-live": "node tests/eson-accel-live.mjs",
@@ -33,7 +33,8 @@
     "test:hardening": "node tests/hardening.mjs",
     "fuzz:corpus": "node tests/fixed-corpus.mjs replay 100000",
     "fuzz:canary": "node tests/v8-oracle-canary.mjs",
-    "live:hardening": "node tests/live-hardening.mjs"
+    "live:hardening": "node tests/live-hardening.mjs",
+    "test:runtime": "node tests/runtime-artifact-parity.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.1",

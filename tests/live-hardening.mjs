@@ -1,6 +1,6 @@
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {join,dirname} from 'node:path';
-const estc=process.env.ESTC_PATH||'C:/Users/slooshied/WebstormProjects/illustrator-scripts/extendscript-toolchain/bin/estc.mjs';
+const estc=process.env.ESTC_PATH||fileURLToPath(new URL('../../extendscript-toolchain/bin/estc.mjs',import.meta.url));
 const {createComToolRunner}=await import(pathToFileURL(join(dirname(estc),'../src/comtool-compat.mjs')).href);
 const COM=createComToolRunner({leaseWaitMs:5000});
 const path=fileURLToPath(new URL('../dist/ESON.jsx',import.meta.url)).replace(/\\/g,'/');
@@ -10,6 +10,7 @@ else {
 const source = [
 '(function(){',
 'var f=new File('+JSON.stringify(path)+'); f.encoding="UTF-8"; if(!f.open("r"))throw Error("cannot open bundle"); var text=f.read(); f.close();',
+'var g=$.global,had=Object.prototype.hasOwnProperty.call(g,"ESON"),old=g.ESON;try{',
 'var api=eval("(function(){"+text+"\\nreturn ESON;})()");',
 'var checks=[]; function check(n,fn){try{checks.push([n,!!fn()]);}catch(e){checks.push([n,false,String(e)]);}}',
 'function reject(s){try{api.parse(s);return false;}catch(e){return true;}}',
@@ -31,7 +32,7 @@ const source = [
 'check("stringify",function(){return api.stringify({x:[1,"a"]})===\'{"x":[1,"a"]}\';});',
 'check("inert",function(){return api.stringifyFast({x:[1,"a"]},{onUnsupported:"throw"})===\'{"x":[1,"a"]}\';});',
 'check("prototype collision",function(){try{var x=api.parse("{\\"__proto__\\":{\\"x\\":1}}");return Object.prototype.hasOwnProperty.call(x,"__proto__")&&x.x===undefined;}catch(e){return true;}});',
-'return {version:app.version,checks:checks};})()'
+'return {version:app.version,checks:checks};}finally{if(had)g.ESON=old;else try{delete g.ESON;}catch(e){}}})()'
 ].join('\n');
 const r=await COM.run(['eval','--code','return '+source],{timeoutMs:60000});console.log('LIVE',JSON.stringify(r));if(!r.ok||r.result.checks.some(x=>!x[1]))process.exitCode=1;
 }

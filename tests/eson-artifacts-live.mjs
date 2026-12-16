@@ -13,11 +13,13 @@
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createComToolRunner } from '../../extendscript-toolchain/src/comtool-compat.mjs';
+import { pathToFileURL } from 'node:url';
+const estcPath = process.env.ESTC_PATH || fileURLToPath(new URL('../../extendscript-toolchain/bin/estc.mjs', import.meta.url));
+const { createComToolRunner } = await import(pathToFileURL(join(dirname(estcPath), '../src/comtool-compat.mjs')).href);
 
 var ROOT = dirname(fileURLToPath(import.meta.url));
 var DIST = join(ROOT, '..', 'dist');
-var COM = createComToolRunner();
+var COM = createComToolRunner({leaseWaitMs:5000});
 
 var files = {
   standalone: join(DIST, 'ESON.jsx'),
@@ -54,6 +56,8 @@ async function probeArtifact(path, probeBody) {
     '  var g = $.global;',
     '  function tryParse(fn, text) { try { fn(text); return false; } catch (e) { return true; } }',
     '  var hadJson = Object.prototype.hasOwnProperty.call(g, "JSON");',
+    '  var hadEson = Object.prototype.hasOwnProperty.call(g, "ESON"); var oldEson = g.ESON;',
+    '  var hadBackend = Object.prototype.hasOwnProperty.call(g, "ESON_JSON2"); var oldBackend = g.ESON_JSON2;',
     '  var before = { json: g.JSON, parse: g.JSON && g.JSON.parse, stringify: g.JSON && g.JSON.stringify };',
     '  try {',
     '  $.evalFile(new File(' + JSON.stringify(p) + '));',
@@ -69,6 +73,8 @@ async function probeArtifact(path, probeBody) {
     probeBody,
     '  return out;',
     '  } finally {',
+    '    if (hadEson) g.ESON = oldEson; else try { delete g.ESON; } catch (ignored) {}',
+    '    if (hadBackend) g.ESON_JSON2 = oldBackend; else try { delete g.ESON_JSON2; } catch (ignored) {}',
     '    if (hadJson) {',
     '      g.JSON = before.json;',
     '      if (g.JSON) { g.JSON.parse = before.parse; g.JSON.stringify = before.stringify; }',
@@ -81,9 +87,7 @@ async function probeArtifact(path, probeBody) {
 
 // Launch an automation instance if none is COM-reachable.
 var pre = await runTool(['status']);
-if (!pre.ok) {
-  pre = await runTool(['status', '--launch'], 90000);
-}
+if (!pre.ok) { await COM.close(); throw new Error('No reachable Illustrator instance; refusing to launch during certification'); }
 check('instance reachable (' + pre.result.Version + ')', pre.ok === true, JSON.stringify(pre).slice(0, 400));
 
 // ---- 1. dist/ESON.jsx: facade only, global JSON untouched -------------------

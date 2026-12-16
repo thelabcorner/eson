@@ -27,7 +27,7 @@ export default {
   allowedGlobalPatches: [],
   prelude: [
     { code: 'var ESON;' },
-    { code: buildJson2Prelude(ROOT) }
+    { code: buildJson2Prelude(ROOT, false) }
   ],
   footer: [],
   allowJson: false,

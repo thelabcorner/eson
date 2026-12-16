@@ -3,7 +3,7 @@
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {join,dirname} from 'node:path';
 import {writeFileSync} from 'node:fs';
-const estc=process.env.ESTC_PATH||'C:/Users/slooshied/WebstormProjects/illustrator-scripts/extendscript-toolchain/bin/estc.mjs';
+const estc=process.env.ESTC_PATH||fileURLToPath(new URL('../../extendscript-toolchain/bin/estc.mjs',import.meta.url));
 const {createComToolRunner}=await import(pathToFileURL(join(dirname(estc),'../src/comtool-compat.mjs')).href);
 const COM=createComToolRunner({leaseWaitMs:5000,leaseTtlMs:180000});
 const folder=fileURLToPath(new URL('../audit-evidence/',import.meta.url)).replace(/\\/g,'/');
@@ -12,7 +12,7 @@ function load(p){
  var f=new File(p);f.encoding='UTF-8';if(!f.open('r'))throw Error('open '+p);
  var s=f.read();f.close();return eval('(function(){'+s+'\\nreturn ESON;})()');
 }
-var a=load(BASE),b=load(CAND),result=[],assertions=0,sink=0;
+var g=$.global,had=Object.prototype.hasOwnProperty.call(g,'ESON'),old=g.ESON;try{\nvar a=load(BASE),b=load(CAND),result=[],assertions=0,sink=0;
 function fail(x){throw new Error(x);}
 function equal(x,y){if(x!==y)fail('mismatch: '+String(x).substring(0,80)+' != '+String(y).substring(0,80));assertions++;}
 function verdict(api,s){try{return [true,api.parse(s)];}catch(e){return [false,String(e)];}}
@@ -75,7 +75,7 @@ for(var z=0;z<shapes.length;z++){
   result.push({shape:shape,records:n,codeUnits:sizes,reps:reps,baselineUs:median(as),candidateUs:median(bs),speedup:median(ratios),baselineSamples:as,candidateSamples:bs,ratios:ratios});
  }
 }
-return {version:app.version,assertions:assertions,sink:sink,results:result};
+return {version:app.version,assertions:assertions,sink:sink,results:result};}finally{if(had)g.ESON=old;else try{delete g.ESON;}catch(e){}}
 })()`;
 const numeric=process.argv[2]==='numeric';
 const final=process.argv[2]==='final';

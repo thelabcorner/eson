@@ -1,10 +1,10 @@
 // ESON facade - capability-adaptive JSON layer for ExtendScript.
 //
 // Lanes:
-//   parse()             strict RFC 8259 parser (eval-gated: pre-scan + sanitize + eval w/ SyntaxError catch)
+//   parse()             strict RFC 8259 data-only constructing parser
 //   stringify()         native-assisted: normalize -> toSource/uneval -> linear
 //                       rewrite; JSON2 fallback (never runs user code twice)
-//   stringifyFast()     preflight + raw native source for certified-inert data
+//   stringifyFast()     single-pass strict fallback or iterative inert mode
 //   parseTrusted()      raw eval - explicitly trusted channel only
 //   decodeSourceTrusted() raw eval alias
 //   decodeSourceChecked() eval-free lenient decode of the source-literal subset
@@ -103,8 +103,8 @@ export function parse(text: any, reviver?: any): any {
 // ---- ExternalObject-accelerated path (opt-in, full build only) -------------
 // The JSX-only path (default) is unchanged: parse() above only consults the
 // native gate when enableNativeGate() certified it. See native-lane.ts for
-// the security model (verdict-parity self-certification at enable, eval
-// stays the grammar checker).
+// the security model (verdict-parity self-certification at enable; JSX construction
+// remains authoritative).
 
 export function enableNativeGate(options?: NativeGateOptions): EsonCapabilities {
   enableNativeGateState(options);
