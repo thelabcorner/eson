@@ -1,6 +1,6 @@
 # ESON — hardening and target-engine optimization candidate
 
-Status: isolated development candidate, not a published release. Source base: 41a22ac541dc8b44cec0a8bbe9d567f3f6537848. Do not substitute these results for prior released-version performance or claim certification of every Adobe host.
+Historical audit of the development candidate; final qualification is recorded below. Source base: 41a22ac541dc8b44cec0a8bbe9d567f3f6537848. Do not substitute these results for prior released-version performance or claim certification of every Adobe host.
 
 ## Architecture
 Strict parse and checked-source decode construct data without evaluating input. Explicit bounded parser and reviver stacks, fresh results, no mutable result/error cache; correct hexadecimal, integer, escape and property construction semantics; reject unrepresentable keys. Native gate is an opt-in rejection prefilter, not an execution authority or construction bypass. Private JSON2 serialization is reentrant, snapshots keys, detects cycles, and avoids duplicated getter reads. Inert throw mode has bounded segmented iteration.
@@ -63,3 +63,7 @@ Fresh GitHub clone passed npm ci and npm run verify. The runtime-only prelude om
 | pretty | 25.89 ms | 24.27 ms | 1.107x |
 
 Raw measurements: docs/benchmarks/live-final-benchmark.json (earlier two isolated trials are also preserved). Results compare to the hardened scalar baseline, not the old v1.3.0 eval-gated release. Native DLL/ESPACK validation and peak-memory certification remain outstanding. The GitHub prerelease ships only the four primary JSX/vendor builds and the Node ESM core/reference, not the optional native lane binaries.
+
+## Stable release qualification
+
+The native library rebuilt from the release source with pinned ESABI. Direct native, composed and minified composed artifacts passed 78-case enable certification and gate parity on all 293 readable UTF-8 corpus cases per artifact. The target engine cannot preserve NUL-bearing property names and therefore rejects the one valid NUL-key corpus case rather than silently truncate it. 25 malformed/non-UTF-8 corpus files were excluded from live string transport; Node-side full JSONTestSuite covers all 318 files. All seven JSX artifacts pass ESTC static ES3 syntax. The extracted ESONJson_v2.dll hash matched the rebuilt native binary. Initial native baseline used ESB64 1.3.0 and ESPACK 0.5.0. Final stable composition uses released ESB64 1.4.0 and the ESPACK v3 cache-isolation commit a7c16163fe1b0bb717356df2897bb1acf780bb5b; the native DLL is byte-identical to the extracted payload. See RELEASE-1.4.0.md for the stable qualification; earlier blockers above are historical.

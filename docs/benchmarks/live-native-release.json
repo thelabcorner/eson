@@ -1,0 +1,321 @@
+{
+  "unreadable": 25,
+  "results": [
+    {
+      "artifact": "ESON.jsx",
+      "checks": [
+        [
+          "ABI 2 enabled",
+          true
+        ],
+        [
+          "search folders restored",
+          true
+        ],
+        [
+          "fresh values",
+          true
+        ],
+        [
+          "negative zero",
+          true
+        ],
+        [
+          "strict reject",
+          true
+        ],
+        [
+          "depth boundary",
+          true
+        ],
+        [
+          "channel fallback",
+          true
+        ],
+        [
+          "disable",
+          true
+        ],
+        [
+          "all readable corpus gate parity",
+          true
+        ],
+        [
+          "reenable",
+          true
+        ]
+      ],
+      "mismatches": [],
+      "counts": {
+        "i": [
+          22,
+          21,
+          21
+        ],
+        "n": [
+          176,
+          0,
+          0
+        ],
+        "y": [
+          95,
+          94,
+          94
+        ]
+      },
+      "mandatory": [
+        "y_object_escaped_null_in_key.json"
+      ],
+      "initial": {
+        "present": true,
+        "enabled": true,
+        "reason": "",
+        "dll": "ESONJson",
+        "owned": true,
+        "dllVersion": 2,
+        "certified": 78
+      },
+      "reenabled": {
+        "present": true,
+        "enabled": true,
+        "reason": "",
+        "dll": "ESONJson",
+        "owned": true,
+        "dllVersion": 2,
+        "certified": 78
+      },
+      "timing": {
+        "on": [
+          49213,
+          44943,
+          45114,
+          44222,
+          47080
+        ],
+        "off": [
+          54272,
+          50179,
+          46815,
+          47811,
+          47406
+        ]
+      }
+    },
+    {
+      "artifact": "ESON.accel.jsx",
+      "checks": [
+        [
+          "ABI 2 enabled",
+          true
+        ],
+        [
+          "search folders restored",
+          true
+        ],
+        [
+          "fresh values",
+          true
+        ],
+        [
+          "negative zero",
+          true
+        ],
+        [
+          "strict reject",
+          true
+        ],
+        [
+          "depth boundary",
+          true
+        ],
+        [
+          "channel fallback",
+          true
+        ],
+        [
+          "disable",
+          true
+        ],
+        [
+          "all readable corpus gate parity",
+          true
+        ],
+        [
+          "reenable",
+          true
+        ],
+        [
+          "ESPACK native mode",
+          true
+        ],
+        [
+          "vendor facade",
+          true
+        ]
+      ],
+      "mismatches": [],
+      "counts": {
+        "i": [
+          22,
+          21,
+          21
+        ],
+        "n": [
+          176,
+          0,
+          0
+        ],
+        "y": [
+          95,
+          94,
+          94
+        ]
+      },
+      "mandatory": [
+        "y_object_escaped_null_in_key.json"
+      ],
+      "initial": {
+        "present": true,
+        "enabled": true,
+        "reason": "",
+        "dll": "C:/Users/slooshied/AppData/Local/eson/ESONJson_v2.dll",
+        "owned": false,
+        "dllVersion": 2,
+        "certified": 78
+      },
+      "reenabled": {
+        "present": true,
+        "enabled": true,
+        "reason": "",
+        "dll": "C:/Users/slooshied/AppData/Local/eson/ESONJson_v2.dll",
+        "owned": false,
+        "dllVersion": 2,
+        "certified": 78
+      },
+      "timing": {
+        "on": [
+          44137,
+          44865,
+          43418,
+          47297,
+          45171
+        ],
+        "off": [
+          44879,
+          44571,
+          45724,
+          50304,
+          50529
+        ]
+      }
+    },
+    {
+      "artifact": "ESON.accel.min.jsx",
+      "checks": [
+        [
+          "ABI 2 enabled",
+          true
+        ],
+        [
+          "search folders restored",
+          true
+        ],
+        [
+          "fresh values",
+          true
+        ],
+        [
+          "negative zero",
+          true
+        ],
+        [
+          "strict reject",
+          true
+        ],
+        [
+          "depth boundary",
+          true
+        ],
+        [
+          "channel fallback",
+          true
+        ],
+        [
+          "disable",
+          true
+        ],
+        [
+          "all readable corpus gate parity",
+          true
+        ],
+        [
+          "reenable",
+          true
+        ],
+        [
+          "ESPACK native mode",
+          true
+        ],
+        [
+          "vendor facade",
+          true
+        ]
+      ],
+      "mismatches": [],
+      "counts": {
+        "i": [
+          22,
+          21,
+          21
+        ],
+        "n": [
+          176,
+          0,
+          0
+        ],
+        "y": [
+          95,
+          94,
+          94
+        ]
+      },
+      "mandatory": [
+        "y_object_escaped_null_in_key.json"
+      ],
+      "initial": {
+        "present": true,
+        "enabled": true,
+        "reason": "",
+        "dll": "C:/Users/slooshied/AppData/Local/eson/ESONJson_v2.dll",
+        "owned": false,
+        "dllVersion": 2,
+        "certified": 78
+      },
+      "reenabled": {
+        "present": true,
+        "enabled": true,
+        "reason": "",
+        "dll": "C:/Users/slooshied/AppData/Local/eson/ESONJson_v2.dll",
+        "owned": false,
+        "dllVersion": 2,
+        "certified": 78
+      },
+      "timing": {
+        "on": [
+          44088,
+          45673,
+          51635,
+          48405,
+          49109
+        ],
+        "off": [
+          46665,
+          51020,
+          45530,
+          46232,
+          52084
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # ESON
 
-Strict JSON parse and stringify for ExtendScript ES3. Version 1.4.0-rc.1 (candidate). License GPL-3.0-or-later.
+Strict JSON parse and stringify for ExtendScript ES3. Version 1.4.0. License GPL-3.0-or-later.
 
 `parse` is a strict parser. It does not accept a prefix, file extension, checksum, or path as a reason to eval text. Trusted eval is only the named functions `parseTrusted`, `decodeSourceTrusted`, and `encodeSource`.
 
@@ -43,7 +43,7 @@ npm run native-build
 
 ## Formats
 
-`parse` and `stringify` use strict JSON. `decodeSourceChecked` accepts a smaller source-literal subset: identifier or number keys, parentheses, `undefined`, `NaN`, `Infinity`, and JavaScript escapes. `encodeSource` emits a SpiderMonkey source literal, which is not JSON. The accelerator bundle uses an ESPACK manifest named `ESON.manifest.json`.
+`parse` and `stringify` use strict JSON. `decodeSourceChecked` accepts a smaller source-literal subset: identifier or number keys, parentheses, `undefined`, `NaN`, `Infinity`, and JavaScript escapes. `encodeSource` emits a SpiderMonkey source literal, which is not JSON. The accelerator bundle uses an ESPACK manifest named `ESON.manifest.json`. Its matching ESON.dependencies.json records the exact composition inputs. Rebuild and recertify after an upstream dependency update.
 
 ## Errors
 

@@ -7,12 +7,13 @@
 # DLL as base64 and the parity contract compares bytes.
 
 param(
-    [string]$OutputName = "ESONJson"
+    [string]$OutputName = "ESONJson",
+    [string]$OutputDirectory = ""
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$outDir = Join-Path $root "build"
+$outDir = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $root "build" }
 $esabiInclude = Join-Path $root "..\deps\esabi\include"
 if (-not (Test-Path (Join-Path $esabiInclude "esabi\esabi.h"))) {
     throw "ESABI dependency missing. Run: git submodule update --init --recursive"

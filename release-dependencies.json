@@ -1,0 +1,11 @@
+{
+  "esb64": "1.4.0",
+  "esb64Revision": "71e205be13b36da9109082bf0309f336c9bb3cd9",
+  "esb64ManifestSHA256": "883c3e74124d2c2863e3b3ba4d190468410f6917d501ef22362c3b73e61b24d0",
+  "esb64RuntimeSHA256": "f413daa4490b462588e0c75945c5285841a30e6fb08a1032a2fe344bf383f832",
+  "esb64DLLSHA256": "affe595e0c17426527b87b7313cd0c06f9ed0630ef18eacdff8efc7ae92abf68",
+  "esb64AcceleratorVersion": "3",
+  "esb64AcceleratorFilename": "ESB64Native_v3.dll",
+  "espack": "0.5.0",
+  "espackRevision": "a7c16163fe1b0bb717356df2897bb1acf780bb5b"
+}

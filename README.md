@@ -112,9 +112,9 @@ Also from the same team: **[ArcFit.dev](https://arcfit.dev)**, deterministic arc
 
 ---
 
-## ESON 1.4.0 release candidate
+## ESON 1.4.0
 
-> This branch prepares 1.4.0-rc.1. The latest published stable release is [1.3.0](https://github.com/thelabcorner/eson/releases/tag/v1.3.0). The prerelease is intended for evaluation of the certified JSX-only artifacts; stable 1.4.0 remains gated on optional native/accelerator validation.
+> Stable release: [v1.4.0](https://github.com/thelabcorner/eson/releases/tag/v1.4.0). The native composition uses the independently verified ESB64 1.4.0 (accelerator v3) and the ESPACK 0.5.0 compatibility commit a7c1616.
 
 ESON is a strict JSON parser and serializer for Adobe ExtendScript ES3. The default parser constructs data without evaluating input, rejects malformed grammar, and returns a fresh object graph on every call. The optional native prefilter cannot bypass the constructing parser.
 
@@ -124,7 +124,7 @@ ExtendScript hosts do not consistently supply a strict native JSON implementatio
 
 ## Installation
 
-Download a published artifact from [GitHub Releases](https://github.com/thelabcorner/eson/releases), or build this candidate from source with the ESTC toolchain. Use the runtime vendor for ordinary JSON interchange, and the full facade for the additional source-codec APIs.
+Download a published artifact from [GitHub Releases](https://github.com/thelabcorner/eson/releases), or build this release from source with the ESTC toolchain. Use the runtime vendor for ordinary JSON interchange, and the full facade for the additional source-codec APIs.
 
 | Artifact | Purpose |
 |---|---|
@@ -133,7 +133,7 @@ Download a published artifact from [GitHub Releases](https://github.com/thelabco
 | `ESON.jsx` | Full standalone facade |
 | `vendor-eson.js` | Full facade with global JSON installation |
 | `eson-core.esm.mjs` | Node-side core for testing |
-| `ESON.accel.jsx` and native assets | Optional Windows x64 acceleration; candidate native/packaging certification outstanding |
+| `ESON.accel.jsx` and native assets | Optional Windows x64 native prefilter and certified ESPACK composition |
 
 ## Quick start
 
@@ -214,11 +214,11 @@ npm run build
 npm run verify
 ```
 
-The build requires the adjacent `extendscript-toolchain` checkout or an explicit `ESTC_PATH` to its `bin/estc.mjs`. Use a canary-clean Node runtime for `npm run fuzz` (Node 22.23.3 was verified). `npm run fuzz:corpus` replays a corpus generated via `node tests/fixed-corpus.mjs generate 100000` under a verified oracle. Native builds require Windows x64, MSVC, and the pinned ESABI submodule (`git submodule update --init --recursive`). The full `npm run release:gate` requires the target Adobe engine and native packaging dependencies.
+The build requires the adjacent `extendscript-toolchain` checkout or an explicit `ESTC_PATH` to its `bin/estc.mjs`. Use a canary-clean Node runtime for `npm run fuzz` (Node 22.23.3 was verified). `npm run fuzz:corpus` replays a corpus generated via `node tests/fixed-corpus.mjs generate 100000` under a verified oracle. Native builds require Windows x64, MSVC, and the pinned ESABI submodule (`git submodule update --init --recursive`). The full release gate requires the target Adobe engine, an explicit JSONTestSuite corpus (ESON_SUITE_DIR), a canary-clean Node runtime (ESON_FUZZ_NODE when needed), and native packaging dependencies. See the dependency propagation notes below.
 
 ## Compatibility and limitations
 
-ES3 syntax is checked by ESTC. Illustrator 31.0.1 is the verified live target for the isolated experiments. Other Adobe hosts require independent validation. All four primary distributions passed final live artifact checks; the native DLL was built during the audit but final live binding and accelerator packaging were not certified and are excluded from this prerelease. Hosts without exact NUL-key representation reject those keys. Trusted source APIs are not appropriate for untrusted input. Legacy memo-hit and eval-gated timing claims do not apply to the candidate.
+ES3 syntax is checked by ESTC. Illustrator 31.0.1 is the verified live target for the isolated experiments. Other Adobe hosts require independent validation. All four primary distributions, the standalone native DLL and both ESPACK distributions passed live Illustrator 31.0.1 tests. Each native path matched the JSX parser on 293 UTF-8-readable JSONTestSuite cases, with one documented NUL-bearing key limitation. Hosts without exact NUL-key representation reject those keys. Trusted source APIs are not appropriate for untrusted input. Legacy memo-hit and eval-gated timing claims do not apply to this release.
 
 ## Credits
 
@@ -227,3 +227,7 @@ Strict grammar: RFC 8259 and [JSONTestSuite](https://github.com/nst/JSONTestSuit
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+## Dependency propagation
+
+The accelerated manifest composes ESB64 through ESPACK. Build inputs can be selected by ESPACK_ROOT, ESB64_ROOT, ESTC_PATH and ESON_MINIFY_ROOT. The strict build checks release-dependencies.json against actual source revisions and release assets. The build rejects a mismatch between the ESB64 package version, manifest library version, accelerator SHA-256 and actual DLL bytes, and writes ESON.dependencies.json with dependency provenance. Recompose and rerun the full release gate whenever ESB64 or ESPACK changes; publish a new immutable ESON patch release rather than replacing old asset bytes. Do not mix a new DLL with an old manifest. The JSX-only runtime has no ESB64/ESPACK dependency.

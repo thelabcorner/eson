@@ -19,7 +19,9 @@
 // beyond its documented vendor install contract.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve, delimiter } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildJson2Reference } from './tooling/json2-prelude.mjs';
 
@@ -189,16 +191,18 @@ function accelSkip(reason) {
 }
 
 async function buildAccel() {
-  var espackBuild = join(ROOT, '..', 'espack', 'espack-build.mjs');
-  var dll = join(ROOT, 'native', 'build', 'ESONJson.dll');
+  var espackRoot = resolve(process.env.ESPACK_ROOT || join(ROOT, '..', 'espack'));
+  var esb64Root = resolve(process.env.ESB64_ROOT || join(ROOT, '..', 'esb64'));
+  var espackBuild = join(espackRoot, 'espack-build.mjs');
+  var dll = resolve(process.env.ESON_NATIVE_DLL || join(ROOT, 'native', 'build', 'ESONJson.dll'));
   // Explicitly pin the CURRENT ESTC-built esb64 runtime and the CURRENT
   // ESB64Native accelerator. espack's vendored snapshots (espack/vendor/*)
   // have carried pre-migration shims and stale DLL bytes, and the ESPAK
   // merge contract is byte-exact (manifest vs bundle) - neither may
   // re-enter this composite.
-  var esb64Runtime = process.env.ESB64_RUNTIME_PATH || join(ROOT, '..', 'esb64', 'dist', 'vendor-esb64-runtime.js');
-  var accelDll = process.env.ESB64_ACCEL_PATH || join(ROOT, '..', 'esb64', 'native', 'bin', 'ESB64Native.dll');
-  var esb64Manifest = join(ROOT, '..', 'esb64', 'dist', 'ESB64.manifest.json');
+  var esb64Runtime = process.env.ESB64_RUNTIME_PATH || join(esb64Root, 'dist', 'vendor-esb64-runtime.js');
+  var accelDll = process.env.ESB64_ACCEL_PATH || join(esb64Root, 'native', 'bin', 'ESB64Native.dll');
+  var esb64Manifest = join(esb64Root, 'dist', 'ESB64.manifest.json');
   if (!existsSync(espackBuild)) {
     return accelSkip('espack repo not found at ' + join(ROOT, '..', 'espack'));
   }
@@ -222,12 +226,29 @@ async function buildAccel() {
     '// ESON.facade.jsx - loader-free facade + espack adapter (composer appends to a merged bundle; requires ESPAK on $.global)\n';
   writeFileSync(join(DIST, 'ESON.facade.jsx'), facadeOut);
   var packageInfo = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  var esb64Package = JSON.parse(readFileSync(join(ROOT, '..', 'esb64', 'package.json'), 'utf8'));
-  var espackBuildApi = await import(new URL('../espack/espack-build.mjs', import.meta.url).href);
-  var espackMergeApi = await import(new URL('../espack/espack-merge.mjs', import.meta.url).href);
-  var espackLibraries = await import(new URL('../espack/espack-libraries.mjs', import.meta.url).href);
+  var esb64Package = JSON.parse(readFileSync(join(esb64Root, 'package.json'), 'utf8'));
+  // Use the same ESTC checker and ESB64 runtime for every nested packager.
+  if (!process.env.ESTC_ROOT) process.env.ESTC_ROOT = dirname(dirname(ESTC));
+  if (!process.env.ESB64_RUNTIME_PATH) process.env.ESB64_RUNTIME_PATH = esb64Runtime;
+  var espackBuildApi = await import(pathToFileURL(espackBuild).href);
+  var espackMergeApi = await import(pathToFileURL(join(espackRoot, 'espack-merge.mjs')).href);
+  var espackLibraries = await import(pathToFileURL(join(espackRoot, 'espack-libraries.mjs')).href);
   var payloadBytes = readFileSync(dll);
   var accelBytes = readFileSync(accelDll);
+  var dependency = JSON.parse(readFileSync(esb64Manifest, 'utf8'));
+  var hash = function (bytes) { return createHash('sha256').update(bytes).digest('hex'); };
+  var esb64Library = (dependency.libraries || []).filter(function (lib) { return lib.id === 'esb64'; });
+  if (dependency.version !== 2 || esb64Library.length !== 1 || esb64Library[0].version !== esb64Package.version || !dependency.accel || dependency.accel.sha256 !== hash(accelBytes) || !Buffer.from(dependency.accel.b64, 'base64').equals(accelBytes)) throw new Error('eson-build: ESB64 package, manifest and DLL are not a coherent release');
+  if (dependency.accel.name !== 'ESB64Native' || !/^[1-9][0-9]*$/.test(String(dependency.accel.version)) || dependency.accel.fileName !== 'ESB64Native_v' + dependency.accel.version + '.dll') throw new Error('eson-build: invalid accelerator identity');
+  var espackPackage = JSON.parse(readFileSync(join(espackRoot, 'package.json'), 'utf8'));
+  function revision(root) { try { return execFileSync('git', ['rev-parse', 'HEAD'], {cwd:root,encoding:'utf8'}).trim(); } catch (e) { return null; } }
+  var provenance = { esb64: esb64Package.version, esb64Revision: revision(esb64Root), esb64ManifestSHA256: hash(readFileSync(esb64Manifest)), esb64RuntimeSHA256: hash(readFileSync(esb64Runtime)), esb64DLLSHA256: hash(accelBytes), esb64AcceleratorVersion: dependency.accel.version, esb64AcceleratorFilename: dependency.accel.fileName, espack: espackPackage.version, espackRevision: revision(espackRoot), esonDLLSHA256: hash(payloadBytes) };
+  if (REQUIRE_ACCEL) {
+    var locked = JSON.parse(readFileSync(join(ROOT, 'release-dependencies.json'), 'utf8'));
+    Object.keys(locked).forEach(function (key) { if (provenance[key] !== locked[key]) throw new Error('eson-build: release dependency lock mismatch: ' + key); });
+  }
+  writeFileSync(join(DIST, 'ESON.dependencies.json'), JSON.stringify(provenance, null, 2) + '\n');
+  if (esb64Library[0].provenance && esb64Library[0].provenance.commit && provenance.esb64Revision !== esb64Library[0].provenance.commit) throw new Error('eson-build: ESB64 checkout differs from manifest provenance');
   var library = espackLibraries.libraryFromFile({
     id: 'eson',
     version: packageInfo.version,
@@ -251,17 +272,17 @@ async function buildAccel() {
     cacheDir: '',
     payloads: [{
       name: 'ESONJson',
-      version: '1',
+      version: '2',
       len: payloadBytes.length,
       b64: payloadBytes.toString('base64'),
-      fileName: 'ESONJson_v1.dll'
+      fileName: 'ESONJson_v2.dll'
     }],
     accel: {
-      name: 'ESB64Native',
-      version: '2',
+      name: dependency.accel.name,
+      version: dependency.accel.version,
       len: accelBytes.length,
       b64: accelBytes.toString('base64'),
-      fileName: 'ESB64Native_v2.dll'
+      fileName: dependency.accel.fileName
     },
     libraries: [library],
     entries: [{ id: 'eson', range: '=' + packageInfo.version }],
@@ -294,7 +315,7 @@ async function buildAccel() {
 // extracted BEFORE minification and restored after - the conservative
 // config strips comments, and the banner identifies the generated artifact.
 function minifyAccel(accelOut) {
-  var skillDir = join(ROOT, '..', 'agent-skills', 'adobe-extendscript-minification');
+  var skillDir = resolve(process.env.ESON_MINIFY_ROOT || join(ROOT, '..', 'agent-skills', 'adobe-extendscript-minification'));
   var minifyScript = join(skillDir, 'scripts', 'minify-jsx.py');
   var minifyConfig = join(skillDir, 'configs', 'conservative.json');
   if (!existsSync(minifyScript) || !existsSync(minifyConfig)) {
@@ -311,7 +332,7 @@ function minifyAccel(accelOut) {
   var minPath = join(DIST, '.eson-accel-bundle.min.jsx');
   writeFileSync(bodyPath, body, 'utf8');
   execFileSync('python', [minifyScript, '--in', bodyPath, '--config', minifyConfig,
-    '--out', minPath], { stdio: 'inherit' });
+    '--out', minPath], { stdio: 'inherit', env: {...process.env, PATH: dirname(process.execPath) + delimiter + (process.env.PATH || '')} });
   var minBody = readFileSync(minPath, 'utf8');
   var minOut = (banner ? banner + '\n' : '') + minBody;
   var minFinal = join(DIST, 'ESON.accel.min.jsx');
