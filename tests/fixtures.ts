@@ -47,9 +47,9 @@ export function makeValues(): ValueFixture[] {
     // \uXXXX text; a valid pair stays raw (see surrogatePair below).
     { name: 'loneSurrogate', value: '\ud800', expected: '"\\ud800"' },
     { name: 'surrogatePair', value: '\ud83d\ude00', expected: '"\ud83d\ude00"' },
-    { name: 'boxedString', value: new String('ab'), expected: '{"0":"a","1":"b"}' },
-    { name: 'boxedNumber', value: new Number(5), expected: '{}' },
-    { name: 'boxedBoolean', value: new Boolean(true), expected: '{}' },
+    { name: 'boxedString', value: new String('ab'), expected: '"ab"' },
+    { name: 'boxedNumber', value: new Number(5), expected: '5' },
+    { name: 'boxedBoolean', value: new Boolean(true), expected: 'true' },
     { name: 'emptyArray', value: [], expected: '[]' },
     { name: 'flatArray', value: [1, 2, 3], expected: '[1,2,3]' },
     { name: 'sparseArray', value: makeSparse(), expected: '[null,null,1]' },

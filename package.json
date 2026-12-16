@@ -1,6 +1,6 @@
 {
   "name": "eson",
-  "version": "1.3.0",
+  "version": "1.4.0-rc.1",
   "description": "ESON — ExtendScript Object Notation: a strict JSON parser/stringify library for ExtendScript (ES3) engines",
   "type": "module",
   "main": "dist/eson-core.esm.mjs",
@@ -8,7 +8,7 @@
     "build": "node eson-build.mjs",
     "build:accel": "node eson-build.mjs --accel",
     "build:accel:strict": "node eson-build.mjs --accel --require-accel",
-    "test": "node tests/eson-test.mjs && node tests/native-lane.mjs",
+    "test": "node tests/eson-test.mjs && node tests/native-lane.mjs && npm run test:hardening",
     "test:vendor": "node tests/vendor-verify.mjs",
     "vendor-sync": "node eson-vendor-sync.mjs",
     "vendor-sync-check": "node eson-vendor-sync.mjs --check",
@@ -29,7 +29,11 @@
     "native-build": "powershell -ExecutionPolicy Bypass -File native/build.ps1",
     "verify:engine": "npm run estc:live && npm run live-artifacts && npm run accel-live",
     "ci:static": "npm run verify",
-    "ci:local": "npm run ci:static && npm run verify:engine"
+    "ci:local": "npm run ci:static && npm run verify:engine",
+    "test:hardening": "node tests/hardening.mjs",
+    "fuzz:corpus": "node tests/fixed-corpus.mjs replay 100000",
+    "fuzz:canary": "node tests/v8-oracle-canary.mjs",
+    "live:hardening": "node tests/live-hardening.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.1",

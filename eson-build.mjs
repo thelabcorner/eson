@@ -26,7 +26,7 @@ import { buildJson2Reference } from './tooling/json2-prelude.mjs';
 var ROOT = dirname(fileURLToPath(import.meta.url));
 var DIST = join(ROOT, 'dist');
 var ENTRY = join(ROOT, 'src', 'index.ts');
-var ESTC = join(ROOT, '..', 'extendscript-toolchain', 'bin', 'estc.mjs');
+var ESTC = process.env.ESTC_PATH || join(ROOT, '..', 'extendscript-toolchain', 'bin', 'estc.mjs');
 var REQUIRE_ACCEL = process.argv.includes('--require-accel');
 
 function findEsbuild() {

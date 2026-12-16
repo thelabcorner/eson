@@ -83,7 +83,7 @@ var rx_exponent = /([0-9])[eE][+\-]?\d+/g;
 function structuralText(text: string): string {
   // rx_two first (consumes every valid escape; single-pass, no star), then
   // the plain-class protect - see the rx_protect shape note above.
-  return text.replace(rx_two, '@').replace(rx_protect, '@');
+  return text.replace(rx_two, '%').replace(rx_protect, '@');
 }
 
 // Skeleton-invisible grammar violations, all in ONE native regex pass on the
@@ -270,8 +270,8 @@ export function isValidJsonTextScanner(text: string): boolean {
     return c >= 48 && c <= 57;
   }
 
-  function isUpperChar(c: number): boolean {
-    return c >= 65 && c <= 90;
+  function isUpperHexChar(c: number): boolean {
+    return c >= 65 && c <= 70;
   }
 
   function isLowerHexChar(c: number): boolean {
@@ -281,7 +281,7 @@ export function isValidJsonTextScanner(text: string): boolean {
   // pure-|| chain (ExtendScript mis-evaluates mixed &&/|| once esbuild strips
   // the redundant parentheses)
   function isHexDigit(c: number): boolean {
-    return isDigitChar(c) || isUpperChar(c) || isLowerHexChar(c);
+    return isDigitChar(c) || isUpperHexChar(c) || isLowerHexChar(c);
   }
 
   function readString(): boolean {

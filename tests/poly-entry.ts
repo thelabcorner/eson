@@ -47,7 +47,8 @@ for (var i = 0; i < cases.length; i++) {
   var v8out = 'THREW';
   try { v8out = JSON.stringify(c.v); } catch (e) { v8out = 'THREW:' + String(e); }
   var eout = 'THREW';
-  try { eout = String(stringify(c.v)); } catch (e) { eout = 'THREW:' + String(e); }
+  try { eout = stringify(c.v) as any; } catch (e) { eout = 'THREW:' + String(e); }
+  if (v8out === undefined && eout === undefined) continue;
   var v8ok = true, v8parsed: any = null;
   try { v8parsed = JSON.parse(v8out); } catch (e) { v8ok = false; }
   var eok = true, eparsed: any = null;
@@ -65,11 +66,12 @@ for (var i = 0; i < cases.length; i++) {
     // byte divergence: classify - json2 escapes more (dangerous chars) = OK;
     // ESON output that V8 would not produce = report.
     var v8reproduces = true;
-    try { v8reproduces = JSON.stringify(JSON.parse(eout)) === JSON.stringify(JSON.parse(eout)); } catch (e) { v8reproduces = false; }
+    try { v8reproduces = JSON.stringify(JSON.parse(eout)) === JSON.stringify(v8parsed); } catch (e) { v8reproduces = false; }
     console.log(c.name + ': BYTE-DIFF (v8=' + JSON.stringify(v8out) + ' e=' + JSON.stringify(eout) + ') ' + (v8reproduces ? '(round-trip stable)' : '(UNSTABLE!)'));
   }
 }
 if (divergences.length) {
+  (Function('return this')() as any).process.exitCode = 1;
   console.log('DIVERGENCES: ' + divergences.length);
   for (var d = 0; d < divergences.length; d++) console.log('  ' + divergences[d]);
 } else {

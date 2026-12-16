@@ -168,8 +168,15 @@ function randomJunk(maxLen: number): string {
 
 function maxBracketDepth(text: string): number {
   var d = 0, max = 0;
+  var quoted = false;
   for (var i = 0; i < text.length; i++) {
     var c = text.charAt(i);
+    if (quoted) {
+      if (c === '\\') i++;
+      else if (c === '"') quoted = false;
+      continue;
+    }
+    if (c === '"') { quoted = true; continue; }
     if (c === '[' || c === '{') { d++; if (d > max) max = d; }
     else if (c === ']' || c === '}') d--;
   }
@@ -177,10 +184,10 @@ function maxBracketDepth(text: string): number {
 }
 
 function deepEqual(a: any, b: any): boolean {
-  if (a === b) return true;
+  if (a === b) return a !== 0 || 1 / a === 1 / b;
   if (typeof a !== typeof b) return false;
   if (a === null || b === null) return false;
-  if (typeof a === 'number') return a === b;
+  if (typeof a === 'number') return a !== a && b !== b;
   if (typeof a === 'string') return a === b;
   if (typeof a === 'boolean') return a === b;
   if (Array.isArray(a)) {
@@ -218,10 +225,6 @@ function checkCase(text: string, kind: string): void {
   var p4 = Date.now();
   if (v8Ok !== eOk) {
     failures.push('[' + kind + '] accept divergence on ' + JSON.stringify(text.substring(0, 120)) + ' (len=' + text.length + '): V8=' + v8Ok + ' ESON=' + eOk + (eOk ? '' : ' err=' + errMsg));
-    var g: any = (Function('return this')() as any);
-    if (g.ESON_FUZZ_DIVERGENT && g.ESON_FUZZ_DIVERGENT.length < 10) {
-      g.ESON_FUZZ_DIVERGENT.push({ kind: kind, text: text });
-    }
     return;
   }
   if (v8Ok) {
@@ -247,7 +250,7 @@ function checkCase(text: string, kind: string): void {
     // value equality against the canonical JSON projection: non-finite
     // numbers (1e999 -> Infinity) serialize as "null" in V8 too, so the
     // round-trip cannot preserve them - the projection is the ground truth.
-    if (se === 'THREW:' || se === undefined) {
+    if (se === undefined || se.indexOf('THREW:') === 0) {
       failures.push('[' + kind + '] stringify threw on parsed ' + JSON.stringify(text.substring(0, 100)));
       return;
     }
@@ -288,12 +291,17 @@ for (i = 0; i < ITERS; i++) {
   if (false) {
     console.log('  iter ' + i + ' lane=' + kind + ' gen=' + tGen + 'ms len=' + text.length + ' head=' + JSON.stringify(text.substring(0, 120)));
   }
+  var failureCount = failures.length;
   checkCase(text, kind);
+  if (failures.length > failureCount) {
+    var evidence: any = (Function('return this')() as any).ESON_FUZZ_DIVERGENT;
+    if (evidence && evidence.length < 20) evidence.push({ iteration: i, seed: seed, kind: kind, text: text, reason: failures[failures.length - 1] });
+  }
   if (failures.length >= 20) break;
   if (Date.now() - t0 > 250) {
     failures.push('[hang] case took ' + (Date.now() - t0) + 'ms: ' + JSON.stringify(text.substring(0, 200)) + ' (len=' + text.length + ')');
   }
-  if ((i + 1) % 100 === 0) {
+  if ((i + 1) % 10000 === 0) {
     var mem = (Function('return this')() as any).process && (Function('return this')() as any).process.memoryUsage
       ? (Function('return this')() as any).process.memoryUsage().heapUsed
       : 0;

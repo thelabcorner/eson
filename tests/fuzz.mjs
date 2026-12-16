@@ -14,6 +14,16 @@ var BUNDLE = join(ROOT, '.eson-fuzz.bundle.mjs');
 var ITERS = parseInt(process.argv[2] || '50000', 10);
 var SEED = Number(process.argv[3] || '0xC0FFEE') >>> 0;
 
+// Native JSON.parse is not a trustworthy oracle on V8 versions affected by
+// Chromium issue 521080746. Fail explicitly rather than hide discrepancies.
+var canary = '{"\\r":1,"\\f":2}';
+JSON.parse(canary);
+JSON.parse('{"\\r":3,"\\\\":4}');
+if (Object.keys(JSON.parse(canary))[1] !== '\f') {
+  console.error('fuzz: affected native JSON.parse oracle (Chromium 521080746). Use a canary-clean Node runtime or tests/fixed-corpus.mjs.');
+  process.exit(2);
+}
+
 function findEsbuild() {
   if (process.env.ESBUILD_PATH && existsSync(process.env.ESBUILD_PATH)) return process.env.ESBUILD_PATH;
   var direct = join(PROJECT, 'node_modules', 'esbuild', 'bin', 'esbuild');

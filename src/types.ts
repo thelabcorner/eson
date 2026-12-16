@@ -2,6 +2,7 @@
 export interface Json2Api {
   parse(text: any, reviver?: any): any;
   stringify(value: any, replacer?: any, space?: any): string | undefined;
+  stringifyInert?(value: any): string | undefined;
 }
 
 export interface SourceKernel {

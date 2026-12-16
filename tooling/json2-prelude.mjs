@@ -27,7 +27,7 @@ export function loadJson2Raw(root) {
 // `prelude` fragment for the standalone, vendor, runtime and runtime-vendor
 // builds.
 export function buildJson2Prelude(root) {
-  var json2Src = loadJson2Raw(root);
+  var json2Src = loadJson2Raw(root).replace(/\r\n/g, '\n');
   var codeStart = json2Src.indexOf('if (typeof JSON');
   if (codeStart > 0) json2Src = json2Src.slice(codeStart);
   json2Src = json2Src.replace(/"use strict";?/g, '');
@@ -58,28 +58,13 @@ export function buildJson2Prelude(root) {
   json2Src = json2Src.substring(0, rxStart) + json2Src.substring(rxEnd);
   // The rx_dangerous line (the json2.parse sanitizer class - dead in the
   // stringify-only slice) sits between rx_escapable and f(n); remove it too.
-  var rdStart = json2Src.indexOf('\r\n    var rx_dangerous');
-  var rdEnd = json2Src.indexOf('\r\n    function f(n) {');
+  var rdStart = json2Src.indexOf('\n    var rx_dangerous');
+  var rdEnd = json2Src.indexOf('\n    function f(n) {');
   if (rdStart < 0 || rdEnd < 0 || rdEnd <= rdStart) {
     throw new Error('eson-build: json2 rx_dangerous dead-slice anchors not found');
   }
   json2Src = json2Src.substring(0, rdStart) + json2Src.substring(rdEnd);
-  // Unwrap the always-true `if (typeof JSON.stringify !== "function")` guard
-  // (the ESON_JSON2 wrapper's JSON is a fresh object, so the guard always
-  // fires) - drop the guard line and the block's closing brace. The raw is
-  // CRLF, so the closing anchor carries \r\n.
-  var guardLine = '    if (typeof JSON.stringify !== "function") {';
-  var guardIdx = json2Src.indexOf(guardLine);
-  if (guardIdx < 0) {
-    throw new Error('eson-build: json2 stringify guard anchor not found');
-  }
-  json2Src = json2Src.substring(0, guardIdx) + json2Src.substring(guardIdx + guardLine.length + 1);
-  var closeAnchor = '\r\n    }\r\n';
-  var closeIdx2 = json2Src.indexOf(closeAnchor, guardIdx);
-  if (closeIdx2 < 0) {
-    throw new Error('eson-build: json2 stringify guard closing not found');
-  }
-  json2Src = json2Src.substring(0, closeIdx2) + json2Src.substring(closeIdx2 + closeAnchor.length);
+  // Preserve the stringify guard; its private JSON object is always fresh.
   // Drop the toJSON-polyfill block + the f(n)/this_value helpers: the live
   // engine has Date/String/Number.prototype.toJSON natively (probed live -
   // all "function"), so the guard never fires and the block is dead weight.

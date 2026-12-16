@@ -48,7 +48,7 @@ function jsxAccepts(text: string): boolean {
 
 // A gate that mirrors the JSX verdict (the fake lib's validateText).
 function jsxGate(text: string): number {
-  return jsxAccepts(text) ? 0 : 1;
+  return jsxAccepts(text) ? 0 : -1;
 }
 
 // ---------------------------------------------------------------- certifyGate
@@ -87,11 +87,13 @@ function jsxGate(text: string): number {
   var r6 = certifyGate(deferAll, jsxAccepts, v, inv);
   ok(r6.ok === false && r6.checked === 0 && r6.deferred === 6, 'certify.deferAll.fails', JSON.stringify(r6));
 
+  var onlyValid = function (s: string): number | undefined { return jsxAccepts(s) ? 0 : undefined; };
+  ok(!certifyGate(onlyValid, jsxAccepts, v, inv).ok, 'certify.oneSided.fails');
   // a gate that defers SOME cases and adjudicates the rest correctly passes
   var deferNul = function (t: string): number | undefined {
     return t.indexOf('\u0000') >= 0 ? undefined : jsxGate(t);
   };
-  var r7 = certifyGate(deferNul, jsxAccepts, v.concat(['123\u0000']), inv);
+  var r7 = certifyGate(deferNul, jsxAccepts, v, inv.concat(['123\u0000']));
   ok(r7.ok === true && r7.deferred === 1 && r7.checked === 6, 'certify.deferSome.passes', JSON.stringify(r7));
 })();
 
@@ -103,7 +105,7 @@ function jsxGate(text: string): number {
   };
   var g = buildGateFromLib(lib);
   ok(g('{"a":1}') === 0, 'buildGate.valid');
-  ok(g('[01]') === 1, 'buildGate.invalid');
+  ok(g('[01]') === -1, 'buildGate.invalid');
 
   // channel-safety guard: raw NUL and surrogate code units never reach the
   // DLL - the gate defers them (undefined) so the pre-scan adjudicates
@@ -141,7 +143,7 @@ function jsxGate(text: string): number {
   counter = 0;
   parseJson('{"a":7}', undefined, json2, gate);
   parseJson('{"a":7}', undefined, json2, gate);
-  ok(counter === 1, 'gateParse.memoHit', String(counter));
+  ok(counter === 2, 'gateParse.freshConstruction', String(counter));
 
   // reviver bypasses the memo: gate runs every time
   counter = 0;
@@ -192,6 +194,12 @@ function jsxGate(text: string): number {
   ok(nativeGateSnapshot().enabled === false, 'disable.resets');
   ok(nativeGate() === null, 'disable.gateNull');
 
+  var incompatible = makeFakeLib();
+  incompatible.version = function (): number { return 1; };
+  ok(!enableNativeGateState({lib: incompatible}).enabled, 'enable.incompatibleAbi.rejected');
+  var oneSided = makeFakeLib();
+  oneSided.validateText = function (s: string): number | undefined { return jsxAccepts(s) ? 0 : undefined; };
+  ok(!enableNativeGateState({lib: oneSided, validCases: ['{}'], invalidCases: []}).enabled, 'enable.corpusCannotBypass');
   // smoke failure: wrong ping
   var badPing = function (): any {
     return { version: function (): number { return 2; }, ping: function (): number { return 0; } };
@@ -204,7 +212,7 @@ function jsxGate(text: string): number {
     return {
       version: function (): number { return 2; },
       ping: function (): number { return 42; },
-      validateText: function (): number { return 1; }
+      validateText: function (): number { return -1; }
     };
   };
   var c3 = enableNativeGateState({ provideLib: rejectLib });

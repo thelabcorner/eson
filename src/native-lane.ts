@@ -1,39 +1,18 @@
-// ExternalObject-accelerated parse gate (opt-in, full build only).
-//
-// ESON ships TWO paths:
-//
-//   1. JSX-only (default, every build): parseJson's certified pre-scan
-//      (JSONTestSuite 95/95 + 188/188 + differential fuzz) + sanitize +
-//      eval. Works in every ExtendScript host, zero dependencies.
-//
-//   2. Native gate (this module, full build only, ESON.enableNativeGate):
-//      the ESONJson.dll's validateText replaces the pre-scan; sanitize +
-//      eval stay. Measured live on Illustrator 30.6.0 (canonical-ABI DLL,
-//      version 2): cold parse ~14-17x faster at 345 B - 43 KB (native
-//      validateText ~146 us at 43 KB vs pre-scan ~44 ms).
-//
-// Security model: the native gate NEVER loosens the gate. Enable requires a
-// verdict-parity self-certification on a bundled corpus: the native verdict
-// must match the JSX verdict exactly (valid accepts, invalid rejects). eval
-// remains the grammar checker, stays wrapped in the SyntaxError catch, and
-// still only ever sees sanitized text. Residual risks (documented, not
-// eliminated): the certification covers the bundled corpus, not the full
-// JSONTestSuite (the per-DLL-build full-corpus run lives in
-// probes/eson-corpus-parity.jsx), and ExternalObject host errors that
-// bypass JavaScript try/catch are possible but were not observed with the
-// canonical-ABI build (14/14 methods bound in the live session).
+// Optional native rejection prefilter. Strict construction always runs in
+// the bounded JSX parser, even after a native acceptance. The DLL does not
+// replace construction or authorize evaluation of input text.
 import { parseJson } from './parse';
 import { EsonNativeCaps } from './types';
 
 // GateFn: native verdict for a JSON text. 0 = valid, nonzero = invalid,
 // -999 = argument did not arrive as a string (ABI evidence), undefined =
-// call unavailable (fall back to the JSX pre-scan).
+// call unavailable (fall back to the JSX parser).
 export type GateFn = (text: string) => number | undefined;
 
 export interface NativeGateOptions {
   dir?: string; // DLL directory; prepended to ExternalObject.searchFolders
   libName?: string; // default 'ESONJson'
-  validCases?: string[]; // parity corpus overrides (probes, tests)
+  validCases?: string[]; // additional parity cases (probes, tests)
   invalidCases?: string[];
   lib?: any; // externally loaded ExternalObject instance (e.g. via ESPAK /
              // espack load()); skips internal loading, keeps smoke +
@@ -46,7 +25,7 @@ export interface NativeGateOptions {
 export interface ParityResult {
   ok: boolean;
   checked: number; // cases the gate actually adjudicated (deferred excluded)
-  deferred: number; // cases the gate fell back to the JSX pre-scan
+  deferred: number; // cases the gate fell back to the JSX parser
   mismatches: string[]; // "case -> native=X jsx=Y" entries
 }
 
@@ -89,7 +68,15 @@ var VALID_CASES: string[] = [
   '["' + String.fromCharCode(0xDBFF, 0xDFFF) + '"]'
 ];
 
+function depthText(depth: number): string {
+  var left = ''; var right = '';
+  for (var i = 0; i < depth; i++) { left += '['; right += ']'; }
+  return left + '0' + right;
+}
+VALID_CASES[VALID_CASES.length] = depthText(512);
+
 var INVALID_CASES: string[] = [
+  depthText(513),
   '01', '-01', '00', '-00', '1.', '.1', '1e', '1e+', '1.2.3',
   '[1,]', '[1,,2]', '[,1]', '{"a":1,}', '{,}', '{"a":1,,}',
   '{a:1}', "{'a':1}", '{"a" 1}', '{"a":}', '[1 2]', '[3[4]]',
@@ -137,6 +124,8 @@ export function certifyGate(
 ): ParityResult {
   var mismatches: string[] = [];
   var checked = 0;
+  var validChecked = 0;
+  var invalidChecked = 0;
   var deferred = 0;
   var i: number;
   var t: string;
@@ -147,8 +136,13 @@ export function certifyGate(
     t = validCases[i];
     gv = gate(t);
     jv = jsxAuthority(t);
-    if (gv === undefined) { deferred++; continue; }
+    if (gv === undefined) {
+      deferred++;
+      if (!jv) mismatches[mismatches.length] = 'valid[' + i + '] rejected by JSX';
+      continue;
+    }
     checked++;
+    validChecked++;
     if (gv !== 0 || !jv) {
       mismatches[mismatches.length] = 'valid[' + i + '] "' + truncate(t) + '" -> native=' + String(gv) + ' jsx=' + String(jv);
     }
@@ -157,18 +151,23 @@ export function certifyGate(
     t = invalidCases[i];
     gv = gate(t);
     jv = jsxAuthority(t);
-    if (gv === undefined) { deferred++; continue; }
+    if (gv === undefined) {
+      deferred++;
+      if (jv) mismatches[mismatches.length] = 'invalid[' + i + '] accepted by JSX';
+      continue;
+    }
     checked++;
+    invalidChecked++;
     // reject = nonzero (never 0); -999 (arg-not-string) is a gate failure,
     // not a rejection
-    if (gv === 0 || gv === -999 || jv) {
+    if (gv > -1 || gv < -7 || Math.floor(gv) !== gv || jv) {
       mismatches[mismatches.length] = 'invalid[' + i + '] "' + truncate(t) + '" -> native=' + String(gv) + ' jsx=' + String(jv);
     }
   }
   // A gate that adjudicates NOTHING is not a gate - enable must fail on
   // checked === 0 (every case deferred or an empty corpus).
   return {
-    ok: mismatches.length === 0 && checked > 0,
+    ok: mismatches.length === 0 && validChecked > 0 && invalidChecked > 0,
     checked: checked,
     deferred: deferred,
     mismatches: mismatches
@@ -186,12 +185,16 @@ function truncate(s: string): string {
 // cross the string boundary faithfully (measured live - NUL truncates and
 // can smuggle an executable post-NUL expression past the native verdict;
 // astral pairs are dropped), so such texts return undefined and the parse
-// falls back to the certified pre-scan.
+// falls back to the constructing parser.
 export function buildGateFromLib(lib: any): GateFn {
   return function (text: string): number | undefined {
     try {
       if (rx_forbidden.test(text)) return undefined;
-      return Number(lib.validateText(text));
+      var verdict = lib.validateText(text);
+      if (typeof verdict !== 'number') return undefined;
+      if (verdict === 0) return 0;
+      if (verdict >= -7 && verdict <= -1 && Math.floor(verdict) === verdict) return verdict;
+      return undefined;
     } catch (e) {
       return undefined; // catchable failure: caller falls back to pre-scan
     }
@@ -258,10 +261,14 @@ export function enableNativeGateState(options?: NativeGateOptions): EsonNativeCa
       lib = null;
     }
   } else {
+    var previousFolders: any;
+    var changedFolders = false;
     try {
       var dir = opts.dir || '';
       if (dir.length > 0) {
-        ExternalObject.searchFolders = dir + ';' + (ExternalObject.searchFolders || '');
+        previousFolders = ExternalObject.searchFolders;
+        ExternalObject.searchFolders = dir + ';' + (previousFolders || '');
+        changedFolders = true;
       }
       var libName = opts.libName || 'ESONJson';
       lib = new ExternalObject('lib:' + libName);
@@ -270,6 +277,10 @@ export function enableNativeGateState(options?: NativeGateOptions): EsonNativeCa
     } catch (e) {
       lib = null;
       state.dll = opts.libName || 'ESONJson';
+    } finally {
+      if (changedFolders) {
+        try { ExternalObject.searchFolders = previousFolders; } catch (restoreError) {}
+      }
     }
   }
   if (!lib) {
@@ -292,11 +303,15 @@ export function enableNativeGateState(options?: NativeGateOptions): EsonNativeCa
     state.reason = 'smoke failed: ping returned ' + String(ping) + ' (wrong DLL?)';
     return teardown();
   }
+  if (ver !== 2) {
+    state.reason = 'unsupported native ABI version ' + String(ver);
+    return teardown();
+  }
   state.dllVersion = ver;
 
   var gate = buildGateFromLib(lib);
-  var validCases = opts.validCases || VALID_CASES;
-  var invalidCases = opts.invalidCases || INVALID_CASES;
+  var validCases = VALID_CASES.concat(opts.validCases || []);
+  var invalidCases = INVALID_CASES.concat(opts.invalidCases || []);
   var parity = certifyGate(gate, jsxAuthority, validCases, invalidCases);
   if (!parity.ok) {
     state.reason = 'verdict parity failed (' + String(parity.mismatches.length) + ' of ' + String(parity.checked) + '): ' + parity.mismatches[0];

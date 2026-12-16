@@ -4,10 +4,19 @@
     "module": "ESNext",
     "strict": true,
     "noEmit": true,
-    "lib": ["ES5"],
+    "lib": [
+      "ES5"
+    ],
     "skipLibCheck": true,
     "moduleResolution": "node",
     "noImplicitAny": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts"
+  ],
+  "exclude": [
+    "tests/audit-*.ts",
+    "tests/fuzz-entry.audit.ts"
+  ]
 }

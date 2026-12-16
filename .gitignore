@@ -11,3 +11,8 @@ native/build/
 *credentials*
 
 docs/handoffs/
+
+# Local experimental evidence (not release source)
+/audit-evidence/
+/tests/fuzz-divergent.json
+/tests/oracle-divergent-*.json

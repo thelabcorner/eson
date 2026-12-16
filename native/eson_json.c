@@ -177,19 +177,19 @@ static int validate_number(const char *s, size_t n, size_t *i) {
 
 static int validate_object(const char *s, size_t n, size_t *i, int depth) {
     size_t p = *i + 1;
-    if (depth > MAX_DEPTH) return -5;
+    if (depth >= MAX_DEPTH) return -5;
     while (p < n && is_ws((unsigned char)s[p])) p++;
     if (p >= n) return -7;
     if (s[p] == '}') { *i = p + 1; return 0; }
     for (;;) {
         while (p < n && is_ws((unsigned char)s[p])) p++;
         if (p >= n || s[p] != '"') return -1;
-        if (validate_string(s, n, &p) != 0) return -2;
+        { int r = validate_string(s, n, &p); if (r != 0) return r; }
         while (p < n && is_ws((unsigned char)s[p])) p++;
         if (p >= n || s[p] != ':') return -1;
         p++;
         while (p < n && is_ws((unsigned char)s[p])) p++;
-        if (validate_value(s, n, &p, depth + 1) != 0) return -1;
+        { int r = validate_value(s, n, &p, depth + 1); if (r != 0) return r; }
         while (p < n && is_ws((unsigned char)s[p])) p++;
         if (p >= n) return -7;
         if (s[p] == ',') { p++; continue; }
@@ -200,13 +200,13 @@ static int validate_object(const char *s, size_t n, size_t *i, int depth) {
 
 static int validate_array(const char *s, size_t n, size_t *i, int depth) {
     size_t p = *i + 1;
-    if (depth > MAX_DEPTH) return -5;
+    if (depth >= MAX_DEPTH) return -5;
     while (p < n && is_ws((unsigned char)s[p])) p++;
     if (p >= n) return -7;
     if (s[p] == ']') { *i = p + 1; return 0; }
     for (;;) {
         while (p < n && is_ws((unsigned char)s[p])) p++;
-        if (validate_value(s, n, &p, depth + 1) != 0) return -1;
+        { int r = validate_value(s, n, &p, depth + 1); if (r != 0) return r; }
         while (p < n && is_ws((unsigned char)s[p])) p++;
         if (p >= n) return -7;
         if (s[p] == ',') { p++; continue; }
@@ -429,19 +429,19 @@ static int validate_number16(const uint16_t *s, size_t n, size_t *i) {
 static int validate_object16(const uint16_t *s, size_t n, size_t *i, int depth) {
     size_t p = *i + 1;
     uint16_t c;
-    if (depth > MAX_DEPTH) return -5;
+    if (depth >= MAX_DEPTH) return -5;
     while (p < n && is_ws16(s[p])) p++;
     if (p >= n) return -7;
     if (s[p] == '}') { *i = p + 1; return 0; }
     for (;;) {
         while (p < n && is_ws16(s[p])) p++;
         if (p >= n || s[p] != '"') return -1;
-        if (validate_string16(s, n, &p) != 0) return -2;
+        { int r = validate_string16(s, n, &p); if (r != 0) return r; }
         while (p < n && is_ws16(s[p])) p++;
         if (p >= n || s[p] != ':') return -1;
         p++;
         while (p < n && is_ws16(s[p])) p++;
-        if (validate_value16(s, n, &p, depth + 1) != 0) return -1;
+        { int r = validate_value16(s, n, &p, depth + 1); if (r != 0) return r; }
         while (p < n && is_ws16(s[p])) p++;
         if (p >= n) return -7;
         c = s[p];
@@ -454,13 +454,13 @@ static int validate_object16(const uint16_t *s, size_t n, size_t *i, int depth) 
 static int validate_array16(const uint16_t *s, size_t n, size_t *i, int depth) {
     size_t p = *i + 1;
     uint16_t c;
-    if (depth > MAX_DEPTH) return -5;
+    if (depth >= MAX_DEPTH) return -5;
     while (p < n && is_ws16(s[p])) p++;
     if (p >= n) return -7;
     if (s[p] == ']') { *i = p + 1; return 0; }
     for (;;) {
         while (p < n && is_ws16(s[p])) p++;
-        if (validate_value16(s, n, &p, depth + 1) != 0) return -1;
+        { int r = validate_value16(s, n, &p, depth + 1); if (r != 0) return r; }
         while (p < n && is_ws16(s[p])) p++;
         if (p >= n) return -7;
         c = s[p];

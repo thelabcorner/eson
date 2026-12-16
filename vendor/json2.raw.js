@@ -215,6 +215,9 @@ if (typeof JSON !== "object") {
     var quote_memo;
     var quote_memo_count;
     var quote_memo_active;
+    var active;
+    var descriptor = null;
+    if (typeof Object.getOwnPropertyDescriptor === "function") descriptor = Object.getOwnPropertyDescriptor;
 
 
     function quote(string) {
@@ -224,7 +227,8 @@ if (typeof JSON !== "object") {
 // Otherwise we must also replace the offending characters with safe escape
 // sequences.
 
-        if (quote_memo_active && hasOwn.call(quote_memo, string)) {
+        var memoable = quote_memo_active && string.length <= 128 && string.indexOf("\u0000") < 0;
+        if (memoable && hasOwn.call(quote_memo, string)) {
             return quote_memo[string];
         }
         rx_escapable.lastIndex = 0;
@@ -243,7 +247,7 @@ if (typeof JSON !== "object") {
                     : "\\u" + ("0000" + a.charCodeAt(0).toString(16)).slice(-4);
             }) + "\""
             : "\"" + string + "\"";
-        if (quote_memo_active && string !== "__proto__" && quote_memo_count < 128) {
+        if (memoable && string !== "__proto__" && quote_memo_count < 128) {
             quote_memo[string] = quote_result;
             quote_memo_count += 1;
         }
@@ -265,19 +269,25 @@ if (typeof JSON !== "object") {
 
 // If the value has a toJSON method, call it to obtain a replacement value.
 
-        if (
-            value
-            && typeof value === "object"
-            && typeof value.toJSON === "function"
-        ) {
-            value = value.toJSON(key);
+        if (value) {
+            var valueType = typeof value;
+            if (valueType === "object" || valueType === "function") {
+                var toJSON = value.toJSON;
+                if (typeof toJSON === "function") value = toJSON.call(value, String(key));
+            }
         }
 
 // If we were called with a replacer function, then call the replacer to
 // obtain a replacement value.
 
         if (typeof rep === "function") {
-            value = rep.call(holder, key, value);
+            value = rep.call(holder, String(key), value);
+        }
+        if (value && typeof value === "object") {
+            var valueTag = toStr.call(value);
+            if (valueTag === "[object Number]") value = Number(value);
+            else if (valueTag === "[object String]") value = String(value);
+            else if (valueTag === "[object Boolean]") value = Boolean.prototype.valueOf.call(value);
         }
 
 // What happens next depends on the value's type.
@@ -317,6 +327,10 @@ if (typeof JSON !== "object") {
 
 // Make an array to hold the partial results of stringifying this object value.
 
+            for (i = 0; i < active.length; i++) {
+                if (active[i] === value) throw new TypeError("ESON.stringify: converting circular structure to JSON");
+            }
+            active[active.length] = value;
             gap += indent;
             partial = [];
 
@@ -348,6 +362,7 @@ if (typeof JSON !== "object") {
                         )
                         : "[" + partial.join(",") + "]";
                 gap = mind;
+                active.pop();
                 return v;
             }
 
@@ -372,8 +387,11 @@ if (typeof JSON !== "object") {
 
 // Otherwise, iterate through all of the keys in the object.
 
-                for (k in value) {
-                    if (hasOwn.call(value, k)) {
+                var keys = [];
+                for (k in value) if (hasOwn.call(value, k)) keys[keys.length] = k;
+                for (var ki = 0; ki < keys.length; ki++) {
+                    k = keys[ki];
+                    {
                         v = str(k, value);
                         if (v) {
                             partial[partial.length] = quote(k) + (
@@ -394,8 +412,106 @@ if (typeof JSON !== "object") {
                     ? "{\n" + gap + partial.join(",\n" + gap) + "\n" + mind + "}"
                     : "{" + partial.join(",") + "}";
             gap = mind;
+            active.pop();
             return v;
         }
+    }
+
+    // Certified-inert serializer. One traversal; explicit bounded stack;
+    // segmented output avoids repeated copying of complete child strings.
+    // No speculative walk and no fallback after reading a user value.
+    function strInert(root) {
+        var stack = [];
+        var pieces = [];
+        var segments = [];
+        var value = root;
+        var prefix = "";
+        var frame;
+        var key;
+        var kind;
+        var i;
+        var fragment;
+        var objectKeys = null;
+        if (typeof Object.keys === "function") objectKeys = Object.keys;
+
+        function unsupported() {
+            var path = "root";
+            for (var p = 0; p < stack.length; p++) {
+                var f = stack[p];
+                path += f.keys === null ? "[" + f.nextKey + "]" : "." + f.nextKey;
+            }
+            throw new TypeError("ESON.stringifyFast: unsupported value at " + path);
+        }
+
+        for (;;) {
+            // Fuse delimiters, member names, and the scalar/container opener
+            // into one fragment rather than calling an emitter per token.
+            if (value === null) fragment = "null";
+            else {
+                kind = typeof value;
+                if (kind === "string") fragment = quote(value);
+                else if (kind === "boolean") fragment = value ? "true" : "false";
+                else if (kind === "number") {
+                    if (!isFinite(value)) unsupported();
+                    fragment = String(value);
+                } else if (kind === "object") {
+                    if ("toJSON" in value) unsupported();
+                    kind = toStr.call(value);
+                    if (kind !== "[object Array]" && kind !== "[object Object]") unsupported();
+                    for (i = 0; i < stack.length; i++) {
+                        if (stack[i].value === value) throw new TypeError("ESON.stringifyFast: converting circular structure to JSON");
+                    }
+                    if (stack.length >= 512) throw new RangeError("ESON.stringifyFast: nesting depth exceeded");
+                    var keys = null;
+                    var length;
+                    if (kind === "[object Array]") {
+                        length = value.length;
+                        fragment = "[";
+                    } else {
+                        if (typeof objectKeys === "function") keys = objectKeys(value);
+                        else {
+                            keys = [];
+                            for (var k in value) if (hasOwn.call(value, k)) keys[keys.length] = k;
+                        }
+                        length = keys.length;
+                        fragment = "{";
+                    }
+                    stack[stack.length] = {value: value, keys: keys, length: length, index: 0, nextKey: ""};
+                } else unsupported();
+            }
+            pieces[pieces.length] = prefix + fragment;
+            // Close zero or more completed containers in one descent step.
+            var closes = "";
+            while (stack.length > 0) {
+                frame = stack[stack.length - 1];
+                if (frame.index < frame.length) break;
+                closes += frame.keys === null ? "]" : "}";
+                stack.length--;
+            }
+            if (closes) pieces[pieces.length] = closes;
+            if (pieces.length >= 256) {
+                segments[segments.length] = pieces.join("");
+                pieces = [];
+            }
+            if (stack.length === 0) break;
+            frame = stack[stack.length - 1];
+            prefix = frame.index > 0 ? "," : "";
+            key = frame.keys === null ? String(frame.index) : frame.keys[frame.index];
+            frame.nextKey = key;
+            frame.index++;
+            if (frame.keys !== null) prefix += quote(key) + ":";
+            if (typeof descriptor === "function") {
+                var d = descriptor(frame.value, key);
+                if (!d || !hasOwn.call(d, "value")) unsupported();
+                value = d.value;
+            } else {
+                if (!hasOwn.call(frame.value, key)) unsupported();
+                value = frame.value[key];
+            }
+        }
+        if (segments.length === 0) return pieces.join("");
+        if (pieces.length > 0) segments[segments.length] = pieces.join("");
+        return segments.join("");
     }
 
 // If the JSON object does not yet have a stringify method, give it one.
@@ -410,7 +526,7 @@ if (typeof JSON !== "object") {
             "\"": "\\\"",
             "\\": "\\\\"
         };
-        JSON.stringify = function (value, replacer, space) {
+        function stringifyInternal(value, replacer, space, fast) {
 
 // The stringify method takes a value and an optional replacer, and an optional
 // space parameter, and returns a JSON text. The replacer can be a function
@@ -419,6 +535,9 @@ if (typeof JSON !== "object") {
 // produce text that is more easily readable.
 
             var i;
+            var saved = [gap, indent, rep, quote_memo, quote_memo_count, quote_memo_active, active];
+            try {
+            active = [];
             gap = "";
             indent = "";
             quote_memo = {};
@@ -428,8 +547,13 @@ if (typeof JSON !== "object") {
 // If the space parameter is a number, make an indent string containing that
 // many spaces.
 
+            if (space && typeof space === "object") {
+                var spaceTag = toStr.call(space);
+                if (spaceTag === "[object Number]") space = Number(space);
+                else if (spaceTag === "[object String]") space = String(space);
+            }
             if (typeof space === "number") {
-                for (i = 0; i < space && i < 10; i += 1) {
+                for (i = 0; i < Math.floor(space) && i < 10; i += 1) {
                     indent += " ";
                 }
 
@@ -442,21 +566,39 @@ if (typeof JSON !== "object") {
 // If there is a replacer, it must be a function or an array.
 // Otherwise, throw an error.
 
-            rep = replacer;
-            if (replacer && typeof replacer !== "function" && (
-                typeof replacer !== "object"
-                || typeof replacer.length !== "number"
-            )) {
-                throw new Error("JSON.stringify");
-            }
+            rep = undefined;
+            if (typeof replacer === "function") rep = replacer;
+            else if (toStr.call(replacer) === "[object Array]") {
+                rep = [];
+                var count = replacer.length;
+                for (i = 0; i < count; i++) {
+                    var item = replacer[i];
+                    var itemTag = toStr.call(item);
+                    if (typeof item === "string" || typeof item === "number" || itemTag === "[object String]" || itemTag === "[object Number]") {
+                        var name = String(item);
+                        var exists = false;
+                        for (var ri = 0; ri < rep.length; ri++) if (rep[ri] === name) { exists = true; break; }
+                        if (!exists) rep[rep.length] = name;
+                    }
+                }
+            } else if (replacer) throw new Error("JSON.stringify");
 
 // Make a fake root object containing our value under the key of "".
 // Return the result of stringifying the value.
 
-            var stringify_result = str("", {"": value});
-            quote_memo = null;
-            quote_memo_active = false;
-            return stringify_result;
+            if (fast) return strInert(value);
+            return str("", {"": value});
+            } finally {
+                gap = saved[0]; indent = saved[1]; rep = saved[2];
+                quote_memo = saved[3]; quote_memo_count = saved[4]; quote_memo_active = saved[5];
+                active = saved[6];
+            }
+        }
+        JSON.stringify = function (value, replacer, space) {
+            return stringifyInternal(value, replacer, space, false);
+        };
+        JSON.stringifyInert = function (value) {
+            return stringifyInternal(value, undefined, undefined, true);
         };
     }
 
