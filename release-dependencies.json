@@ -6,6 +6,6 @@
   "esb64DLLSHA256": "affe595e0c17426527b87b7313cd0c06f9ed0630ef18eacdff8efc7ae92abf68",
   "esb64AcceleratorVersion": "3",
   "esb64AcceleratorFilename": "ESB64Native_v3.dll",
-  "espack": "0.5.0",
-  "espackRevision": "a7c16163fe1b0bb717356df2897bb1acf780bb5b"
+  "espack": "0.5.1",
+  "espackRevision": "b94a3014d26c44c7f166e1fef4c15c66fbe9fec8"
 }

@@ -1,6 +1,6 @@
 # ESON
 
-Strict JSON parse and stringify for ExtendScript ES3. Version 1.4.0. License GPL-3.0-or-later.
+Strict JSON parse and stringify for ExtendScript ES3. Version 1.4.1. License GPL-3.0-or-later.
 
 `parse` is a strict parser. It does not accept a prefix, file extension, checksum, or path as a reason to eval text. Trusted eval is only the named functions `parseTrusted`, `decodeSourceTrusted`, and `encodeSource`.
 

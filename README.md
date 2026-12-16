@@ -112,9 +112,9 @@ Also from the same team: **[ArcFit.dev](https://arcfit.dev)**, deterministic arc
 
 ---
 
-## ESON 1.4.0
+## ESON 1.4.1
 
-> Stable release: [v1.4.0](https://github.com/thelabcorner/eson/releases/tag/v1.4.0). The native composition uses the independently verified ESB64 1.4.0 (accelerator v3) and the ESPACK 0.5.0 compatibility commit a7c1616.
+> Stable release: [v1.4.1](https://github.com/thelabcorner/eson/releases/tag/v1.4.1). The native composition uses the independently verified ESB64 1.4.0 (accelerator v3) and the ESPACK 0.5.1 stable release.
 
 ESON is a strict JSON parser and serializer for Adobe ExtendScript ES3. The default parser constructs data without evaluating input, rejects malformed grammar, and returns a fresh object graph on every call. The optional native prefilter cannot bypass the constructing parser.
 

@@ -28,7 +28,7 @@ try{
   const direct=artifact==='ESON.jsx';
   const code=[
   '(function(){',
-  'var g=$.global,names=["ESON","ESON_JSON2","ESPAK","ESPACK","__ESPAK_LIBRARIES__","ESB64","ESB64_JSON2","JSON"],saved=[],i;',
+  'var g=$.global,names=["ESON","ESON_JSON2","ESPAK","ESPACK","__ESPAK_LIBRARIES__","ESB64","ESB64_JSON2","atob","btoa","JSON"],saved=[],i;',
   'for(i=0;i<names.length;i++)saved[i]=[Object.prototype.hasOwnProperty.call(g,names[i]),g[names[i]]];',
   'var j=g.JSON,oldParse=j&&j.parse,oldStringify=j&&j.stringify,folders=ExternalObject.searchFolders;',
   'var api=null,out={artifact:'+ascii(artifact)+',checks:[],mismatches:[],counts:{},mandatory:[]};',
@@ -54,7 +54,7 @@ try{
   'for(i=0;i<cases.length;i++){off[i]=parse(cases[i][1])[0];var n=cases[i][0],k=n.charAt(0);if(!out.counts[k])out.counts[k]=[0,0,0];out.counts[k][0]++;if(on[i])out.counts[k][1]++;if(off[i])out.counts[k][2]++;if(on[i]!==off[i])out.mismatches.push(n);if((k==="y"&&!off[i])||(k==="n"&&off[i]))out.mandatory.push(n);}',
   'check("all readable corpus gate parity",out.mismatches.length===0);',
   'out.reenabled=enable();check("reenable",out.reenabled.enabled);',
-  'if(!'+(direct?'true':'false')+'){check("ESPACK native mode",ESPAK.mode()==="native");check("vendor facade",g.JSON.parse===api.parse&&g.JSON.stringify===api.stringify);}',
+  'if(!'+(direct?'true':'false')+'){check("ESPACK native mode",ESPAK.mode()==="native");check("vendor facade",g.JSON.parse===api.parse&&g.JSON.stringify===api.stringify);var oldApi=api,oldB64=g.ESB64;$.evalFile(new File('+p(join(root,"dist",artifact))+'));check("repeated composition identity",g.ESON===oldApi&&g.ESB64===oldB64&&typeof g.ESB64.utf8Decode==="function");}',
   'var payload="[";for(i=0;i<2500;i++)payload+=i+",";payload+="0]";var a=[],b=[];for(i=0;i<5;i++){var q=$.hiresTimer;api.parse(payload);a[i]=$.hiresTimer;}api.disableNativeGate();for(i=0;i<5;i++){var q=$.hiresTimer;api.parse(payload);b[i]=$.hiresTimer;}out.timing={on:a,off:b};',
   '}catch(e){out.error=String(e);}finally{try{if(api)api.disableNativeGate();}catch(e){}try{ExternalObject.searchFolders=folders;}catch(e){}for(i=names.length-1;i>=0;i--){try{if(saved[i][0])g[names[i]]=saved[i][1];else delete g[names[i]];}catch(e){}}if(j){j.parse=oldParse;j.stringify=oldStringify;}}return out;})()'
   ].join('\n');
